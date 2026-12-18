@@ -8,6 +8,7 @@ from typing import Any
 
 from bridge.config import backend_of_agent
 from bridge.paths import INBOX_DIR, outbox_root
+from bridge.system import svn_guard
 
 
 def _chat_dir(path: Path, root: Path) -> Path:
@@ -117,7 +118,14 @@ class RuntimeRouter:
         if name != "cursor" and outbox is not None and {"send_txt", "send_files"}.intersection(caps or ()):
             kwargs["outbox"] = _chat_dir(outbox, outbox_root())
         # 续聊按本轮的权限重新选择工具和沙箱，不继承上一个发言人的授权。
-        return target.send(prompt, caps=caps, read_only=read_only or "edit_other_files" not in (caps or ()), **kwargs)
+        read_only = read_only or "edit_other_files" not in (caps or ())
+        settings = getattr(target, "config", None)
+        allowed = not read_only and "svn_commit" in (caps or ()) and getattr(settings, "allow_svn_commit", False)
+        ticket = svn_guard.enter(kwargs.get("workspace"), allowed)
+        try:
+            return target.send(prompt, caps=caps, read_only=read_only, **kwargs)
+        finally:
+            svn_guard.leave(ticket)
 
     def is_running(self, chat_key: str) -> bool:
         return any(runtime.is_running(chat_key) for runtime in self._enabled.values())

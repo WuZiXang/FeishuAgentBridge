@@ -28,7 +28,7 @@ def site_directory(name: str) -> Path:
     return local if local.is_dir() else ROOT / "defaults" / name
 
 
-CATALOG_PATH = Path("AIWorkFlow") / "CATALOG.md"
+CATALOG_PATH = site_directory("AIWorkFlow") / "CATALOG.md"
 # 各通道每轮附上的权限段，改完下一轮生效。
 CONSTRAINT_DIR = site_directory("Constraint")
 

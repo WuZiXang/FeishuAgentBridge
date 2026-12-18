@@ -1,45 +1,29 @@
-# Feishu Agent Bridge
+# Feishu Agent Bridge · 飞书机器人
 
-在飞书里给本机 AI 发消息，让它读项目、整理资料、分析附件，或在授权目录中修改文件。对话在原来的单聊、群聊或话题里继续。你用自己的电脑、飞书企业自建应用和模型账号，通过[长连接](https://open.feishu.cn/document/ukTMukTMukTM/uYDNxYjL2QTM24iN0EjN/event-subscription-configure-)收消息，无需公网服务器。
+把飞书里的消息交给 Windows 电脑上的 Codex、Cursor 或 Antigravity，在原对话收取回答、进度和附件。只需准备一个后端。每位部署者使用自己的飞书应用、账号和工作区。
 
-**Windows · Python 3.14 · Codex / Cursor / Antigravity 三选一 · MIT**
+[给安装 Agent 的说明](AIWorkFlow/Bridge/Setup.md#交给安装-agent) · [下载稳定版](https://github.com/WuZiXang/FeishuAgentBridge/releases/latest) · [配置飞书](AIWorkFlow/Bridge/Setup.md#配置飞书) · [日常使用](AIWorkFlow/Bridge/Setup.md#日常使用) · [工作流目录](AIWorkFlow/CATALOG.md)
 
-[下载 v1.0.0](https://github.com/WuZiXang/FeishuAgentBridge/releases/tag/v1.0.0)　|　[交给 Agent 安装](AGENTS.md)　|　[配置飞书](docs/Feishu.md)　|　[日常使用](docs/Usage.md)　|　[二次开发](docs/Development.md)
+## 把这个链接发给你的 Agent
 
-> **收到仓库链接的安装 Agent 请先读 [AGENTS.md](AGENTS.md)**。用户希望部署时，按顺序检查环境、准备配置、引导用户在本机输入凭据并完成验收。无需用户向聊天发送密钥。
->
-> **使用范围**　适合个人和互相信任的团队。机器人能在电脑上处理文件，内容可能发送给模型服务。请先读[安全说明](SECURITY.md)，用虚构示例试跑。此版本独立发布，后续更新、平台兼容和技术支持没有保证。
+https://github.com/WuZiXang/FeishuAgentBridge
 
-## 装好后，试着发四条消息
-
-| 在单聊中逐条发送 | 预期结果 |
-| --- | --- |
-| `/状态` | 看见后端、当前目录和排队状态 |
-| 请读 notes.md，按负责人列出未完成事项。 | 林夏两项，周舟一项，已完成的事项不列出 |
-| 这三项中，哪两件事有先后关系？ | 先确定书目，再打印提纲 |
-| `/newchat` | 下一句开启新上下文，旧记录仍可在本机查看 |
-
-这个任务使用 [个人助手示例](examples/personal/notes.md)。也可以用 [会议排期代码](examples/dev/README.md) 和 [团队交接工作流](examples/team/AIWorkFlow/README.md) 体验读代码、按业务规则整理交接。
+**接到仓库链接的 Agent** 请先阅读 [AGENTS.md](AGENTS.md)、[CLAUDE.md](CLAUDE.md) 和 [安装指引](AIWorkFlow/Bridge/Setup.md#交给安装-agent)。用户有安装意图时，按指引检查环境、选择已安装的后端、准备缺失的配置，协助用户在本机授权并验收。最后询问是否将 `app.py` 加入当前用户的 Windows 启动项，未获明确同意就保持原状。不要在聊天里索取密钥。
 
 ## 自己安装
 
-1. 下载 [Release](https://github.com/WuZiXang/FeishuAgentBridge/releases/tag/v1.0.0) 的 Windows 源码包并完整解压到独立目录，或用 Git 克隆。使用普通 Windows 账号，安装 [Python 3.14](https://www.python.org/downloads/windows/) 和 `py` 启动器，保留 pip、venv 和 Tcl/Tk。
-2. 在[后端与参数](docs/Configuration.md)中挑一个自己可用的后端，确认能在本机登录。其他两个可以不配。
-3. 按[飞书配置第 1、2 步](docs/Feishu.md)创建自建应用，添加机器人、开单聊权限并取得当前应用下自己的 Open ID。
-4. 双击 `setup.bat`。它创建专用 `.venv`、安装固定依赖、初始化空会话库并打开配置窗口。填写管理员 Open ID、App ID、App Secret，初次保留 `examples/personal`。选择 Cursor 时还要填模型 ID 和 API Key。密钥只在本机输入。
-5. 保存并检查，双击 `run.bat`。保持窗口运行，按[飞书配置第 3 至 5 步](docs/Feishu.md#3-先在本机连上飞书)保存长连接、订阅消息并发布应用。发布生效后再发送上面的测试问题。
+1. 使用普通 Windows 账号，将[发布包](https://github.com/WuZiXang/FeishuAgentBridge/releases/latest)完整解压到独立目录。安装 [Python 3.14](https://www.python.org/downloads/windows/)，包含 `py`、pip、venv 和 Tcl/Tk。选一个[后端](AIWorkFlow/Bridge/Setup.md#先选一个后端)并完成登录。
+2. [创建飞书企业自建应用](AIWorkFlow/Bridge/Setup.md#配置飞书)，添加机器人，申请单聊收发权限，取得自己的 Open ID。
+3. 双击 `setup.bat`。选择与安装目录互不包含的已有工作区，初次使用可以选独立的空文件夹。填写应用凭据和管理员 ID，保存并检查。密钥只在本机输入。
+4. 运行 `run.bat`，等长连接接通，在飞书后台订阅接收消息并发布应用。单聊发送 `/状态`，再请机器人算一道简单算术题，验证桥和模型都能回复。
+5. 按需选择[登录时自动启动](AIWorkFlow/Bridge/Setup.md#开机自动启动)。安装程序不会替你添加启动项。
 
-关闭窗口会缩到托盘。要结束程序，请点“退出并断开”。电脑关机或休眠时无法及时回复。升级、迁移和重装前请先备份本地文件。
+## 团队和二次开发
 
-## 接到自己的项目
+- 初次只响应管理员单聊。按[团队设置](AIWorkFlow/Bridge/Setup.md#让团队使用)分别允许人员和群。群里要单独 @ 机器人，默认开话题，单聊默认直接回复。
+- 任务开始时先查桥的 [AIWorkFlow](AIWorkFlow/README.md)，再查当前项目已有的工作流。普通工作目录无需额外文件。可复用回复、文件收发、历史检索、知识提炼和本机多 Agent 审核流程。
+- [参数速查](AIWorkFlow/Bridge/Setup.md#参数速查)覆盖各后端、工作区、权限和本机协作。[开发说明](AIWorkFlow/Bridge/Setup.md#二次开发)介绍工具、MCP 和离线测试。[排错表](AIWorkFlow/Bridge/Setup.md#先看哪里排错)可帮助定位连接与授权问题。
 
-- **日常对话**　支持排队、进度卡片、停止任务、引用、群话题、图片和附件。云文档按应用权限和目标资源的分享范围读取。详见[用法和命令](docs/Usage.md)。
-- **团队使用**　初始仅管理员可以单聊。给同事登记角色、单独允许指定群，再按群设置默认工作区、模型和记忆。详见[团队设置](docs/Usage.md#让团队使用)。
-- **扩展底座**　工作区可以只有普通文件。需要自定义流程时，参考 [AIWorkFlow 示例](examples/team/AIWorkFlow/CATALOG.md)。要加工具、接 MCP 或新后端，请读[开发指南](docs/Development.md)。
-- **离线诊断**　在安装目录运行 `.\setup.bat check`，按 `needs` 补齐参数。`ready` 仅表示本机检查通过。连不上、收不到消息或没有模型回复时，逐项查[排错表](docs/Feishu.md#先看哪里排错)。
+这套程序适合个人和互相信任的小团队。请先读[安全说明](SECURITY.md)。运行数据、密钥和会话留在本机，发给机器人处理的内容可能会交给飞书和所选模型服务。
 
-## 版本与复用
-
-本版本提供通用桥接源码、测试、文档和虚构示例。可用 GitHub 的 **Use this template** 创建自己的独立项目。运行配置、登录信息、对话和附件应留在本机。自行发布时，请另外检查 Git 历史、暂存文件、测试数据和截图。
-
-本仓库代码按 [MIT 许可](LICENSE)提供。外部服务、模型、命令行工具和依赖包各自适用其服务条款或许可。见[依赖说明](NOTICE.md)。
+源码按 [MIT](LICENSE) 提供，可使用 **Use this template** 维护自己的副本。项目按发布时状态提供，不承诺持续维护。使用者自行检查[依赖及外部服务](NOTICE.md)、版本变化和权限范围。

@@ -865,22 +865,17 @@ class SessionStore:
             return before, self.get_chat_agent(key, default_backend)
 
     def get_group_reply_mode(self, feishu_chat_id: str) -> str:
-        """默认在群里直接回复，明确设置的话题模式单独保留。"""
+        """新群默认使用话题，保留已选择直接回复的群。"""
         key = (feishu_chat_id or "").strip()
-        if not key:
-            return "group"
         with self._lock:
             item = self._groups.get(key) or {}
-        return "topic" if item.get("reply_mode") == "topic" else "group"
+        return "group" if item.get("reply_mode") == "group" else "topic"
 
     def list_group_reply_modes(self) -> dict[str, str]:
+        """只列出覆盖默认话题模式的群。"""
         with self._lock:
-            raw = dict(self._groups)
-        return {
-            key: "topic" if item.get("reply_mode") == "topic" else "group"
-            for key, item in raw.items()
-            if key
-        }
+            return {key: "group" for key, item in self._groups.items()
+                    if key and item.get("reply_mode") == "group"}
 
     def set_group_reply_mode(self, feishu_chat_id: str, mode: str) -> None:
         key = (feishu_chat_id or "").strip()
@@ -1079,9 +1074,10 @@ def _normalize_group(item: dict[str, Any]) -> dict[str, Any]:
         "chat_id": str(item.get("chat_id") or ""),
         "group_name": str(item.get("group_name") or "").strip(),
         "workspace": str(item.get("workspace") or "").strip(),
-        # 旧版自动写入 topic。切换默认值后，只有后来明确设置的话题模式才继续覆盖默认值。
-        "reply_mode": "topic" if item.get("reply_mode_explicit") is True and item.get("reply_mode") == "topic" else "group",
-        "reply_mode_explicit": item.get("reply_mode_explicit") is True,
+        # 旧版可能在只保存群名时写入默认的 group。保留手动选择和较早版本中没有标记的记录。
+        "reply_mode": "group" if (item.get("reply_mode_explicit") is not False
+                                  and str(item.get("reply_mode") or "").strip() == "group") else "topic",
+        "reply_mode_explicit": item.get("reply_mode_explicit", "reply_mode" in item) is True,
         # 这个群或单聊绑定的后端、模型、思考强度。空着就用 config.json 的全局默认。
         "backend": str(item.get("backend") or "").strip(),
         "model": str(item.get("model") or "").strip(),

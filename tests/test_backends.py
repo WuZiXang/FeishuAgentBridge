@@ -42,6 +42,29 @@ class RouterTests(unittest.TestCase):
                     if name != selected:
                         self.assertEqual(target.method_calls, [])
 
+    def test_svn_write_requires_local_opt_in_and_both_capabilities(self):
+        config = AppConfig(default_backend="codex")
+        target = Mock(started=True, config=config)
+        router = RuntimeRouter(None, target, enabled=["codex"])
+        router.start()
+        caps = {"edit_other_files", "svn_commit"}
+        with (patch("bridge.router.svn_guard.enter", return_value=42) as enter,
+              patch("bridge.router.svn_guard.leave") as leave):
+            router.send("hi", caps=caps)
+            self.assertFalse(enter.call_args.args[1])
+            config.allow_svn_commit = True
+            for missing in caps:
+                router.send("hi", caps=caps - {missing})
+                self.assertFalse(enter.call_args.args[1])
+            router.send("hi", caps=caps, read_only=True)
+            self.assertFalse(enter.call_args.args[1])
+            target.send.side_effect = RuntimeError("stopped")
+            with self.assertRaises(RuntimeError):
+                router.send("hi", caps=caps)
+            self.assertTrue(enter.call_args.args[1])
+            self.assertEqual(leave.call_count, enter.call_count)
+            leave.assert_called_with(42)
+
     def test_disabled_backend_rejected_on_new_and_resumed_sessions(self):
         target = Mock(started=True, config=AppConfig(default_backend="codex"))
         router = RuntimeRouter(None, target, enabled=["codex"])
@@ -131,6 +154,17 @@ class BackendTests(unittest.TestCase):
             _handle_agent_request(data, replies.append, workspace=root, read_only=read_only)
             return replies[0]["result"]["outcome"].get("optionId")
         self.assertEqual(decide("view_file", "notes.md", True), "once")
+        from bridge.paths import CATALOG_PATH, ROOT
+        from bridge.prompts import CATALOG_HINT
+        self.assertIn(str(CATALOG_PATH), CATALOG_HINT)
+        self.assertIn("AIWorkFlow/README.md", CATALOG_HINT)
+        original = root
+        root = ROOT / "tests"
+        self.assertEqual(decide("view_file", CATALOG_PATH, True), "once")
+        self.assertEqual(decide("view_file", ROOT / "README.md", True), "reject")
+        self.assertEqual(decide("write_file", CATALOG_PATH, False), "reject")
+        self.assertEqual(decide("list_dir", CATALOG_PATH.parent, True), "reject")
+        root = original
         self.assertEqual(decide("run_command", "notes.md", False), "reject")
         self.assertEqual(decide("write_file", "notes.md", False), "once")
         self.assertEqual(decide("write_file", "notes.md", True), "reject")

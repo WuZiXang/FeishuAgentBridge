@@ -43,6 +43,7 @@ class AccessTests(unittest.TestCase):
         self.assertEqual(cfg.enabled_backends, ["codex"])
         self.assertFalse(cfg.allowed_chat_ids)
         self.assertFalse(cfg.workspace_mcp)
+        self.assertFalse(cfg.allow_svn_commit)
         self.assertFalse(config.read_local_api_token())
         self.assertNotIn("example-secret", repr(cfg))
         info = TurnFacts(chat_kind="p2p", sender_open_id="ou_owner", mode="agent", workspace=self.allowed)
@@ -64,7 +65,7 @@ class AccessTests(unittest.TestCase):
 
     def test_malformed_allowlist(self):
         for field, value in (("owner_open_ids", []), ("allowed_chat_ids", ["*"]),
-                             ("workspace_mcp", "true"), ("local_api_host", "example.test"),
+                             ("workspace_mcp", "true"), ("allow_svn_commit", "false"), ("local_api_host", "example.test"),
                              ("enabled_backends", ["cursor"])):
             with self.subTest(field=field):
                 self.record[field] = value
@@ -120,7 +121,7 @@ class AccessTests(unittest.TestCase):
         source = Path(__file__).resolve().parents[1]
         dest = self.allowed / "setup test"
         dest.mkdir()
-        for folder in ("bridge", "examples", "tools", "defaults"):
+        for folder in ("bridge", "tools", "defaults"):
             shutil.copytree(source / folder, dest / folder, ignore=shutil.ignore_patterns("__pycache__"))
         for f in ("config.example.json", "secrets.example.json", "requirements.txt", "app.py"):
             shutil.copy(source / f, dest / f)
@@ -130,10 +131,13 @@ class AccessTests(unittest.TestCase):
             self.assertNotIn("example-secret", proc.stdout + proc.stderr)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             return json.loads(proc.stdout)
-        self.assertIn("app_secret", invoke("prepare", "--backend", "codex")["needs"])
+        needs = invoke("prepare", "--backend", "codex")["needs"]
+        self.assertIn("app_secret", needs)
+        self.assertIn("workspace/extra_workspaces", needs)
         path = dest / "config.json"
         conf = json.loads(path.read_text(encoding="utf-8"))
-        conf.update(owner_open_ids=["ou_owner"], codex_bin=sys.executable)
+        conf.update(workspace=str(self.root.parent / "allowed-project"), owner_open_ids=["ou_owner"], codex_bin=sys.executable)
+        Path(conf["workspace"]).mkdir()
         path.write_text(json.dumps(conf), encoding="utf-8")
         secrets = dest / "secrets.json"
         shutil.copy(self.secret, secrets)

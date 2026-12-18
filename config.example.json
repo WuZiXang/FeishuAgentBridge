@@ -1,5 +1,5 @@
 {
-  "workspace": "examples/personal",
+  "workspace": "",
   "extra_workspaces": {},
   "bot_name": "Feishu Agent Bridge",
   "owner_open_ids": [],
@@ -9,6 +9,7 @@
     "codex"
   ],
   "workspace_mcp": false,
+  "allow_svn_commit": false,
   "codex_bin": "",
   "codex_model": "",
   "codex_effort": "",

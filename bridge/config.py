@@ -204,6 +204,7 @@ class AppConfig:
     enabled_backends: list[str] = field(default_factory=list)
     allowed_chat_ids: list[str] = field(default_factory=list)
     workspace_mcp: bool = False
+    allow_svn_commit: bool = False
     app_id: str = ""
     app_secret: str = field(default="", repr=False)
     cursor_api_key: str = field(default="", repr=False)
@@ -243,7 +244,7 @@ class AppConfig:
                 f"缺少 Cursor API Key。请设置环境变量 CURSOR_API_KEY，或写入 {API_KEY_FILE}"
             )
         if not allowed_workspace_location(self.workspace):
-            raise RuntimeError("工作区不能包含机器人目录")
+            raise RuntimeError("工作区与桥目录不能互相包含")
         if not self.workspace.is_dir():
             raise RuntimeError(f"工作区不存在: {self.workspace}")
 
@@ -307,14 +308,14 @@ def allowed_workspace_location(path: Path) -> bool:
     target = path.resolve()
     if root.is_relative_to(target):
         return False
-    return not target.is_relative_to(root) or target.is_relative_to(root / "examples")
+    return not target.is_relative_to(root)
 
 
 def workspace_presets(raw: dict[str, Any] | None = None) -> tuple[tuple[tuple[str, ...], Path], ...]:
     data = raw if raw is not None else _read_json(CONFIG_PATH)
     default = _workspace_path(_require_config(data, "workspace"))
     if not allowed_workspace_location(default):
-        raise ValueError("请选择独立工作区或自带示例")
+        raise ValueError("请选择与桥目录互不包含的独立工作区")
     presets = [(DEFAULT_ALIASES, default)]
     keys = {_workspace_alias_key(key) for key in DEFAULT_ALIASES}
     extra = data.get("extra_workspaces", {})
@@ -327,7 +328,7 @@ def workspace_presets(raw: dict[str, Any] | None = None) -> tuple[tuple[tuple[st
         keys.add(key)
         target = _workspace_path(value)
         if not allowed_workspace_location(target):
-            raise ValueError("工作区不能包含机器人目录")
+            raise ValueError("工作区与桥目录不能互相包含")
         presets.append(((alias,), target))
     return tuple(presets)
 
@@ -443,8 +444,9 @@ def load_config() -> AppConfig:
     params = raw.get("model_params", {})
     if not isinstance(params, dict):
         raise RuntimeError("model_params 必须是对象")
-    if not isinstance(raw.get("workspace_mcp", False), bool):
-        raise RuntimeError("workspace_mcp 必须为布尔值")
+    for key in ("workspace_mcp", "allow_svn_commit"):
+        if not isinstance(raw.get(key, False), bool):
+            raise RuntimeError(f"{key} 必须为布尔值")
     def ids(key: str, prefix: str) -> list[str]:
         values = raw.get(key, [])
         if not isinstance(values, list) or not all(
@@ -488,6 +490,7 @@ def load_config() -> AppConfig:
         enabled_backends=enabled,
         allowed_chat_ids=allowed,
         workspace_mcp=raw.get("workspace_mcp", False),
+        allow_svn_commit=raw.get("allow_svn_commit", False),
         app_id=str(secrets.get("app_id") or "").strip(),
         app_secret=str(secrets.get("app_secret") or "").strip(),
         cursor_api_key=load_api_key(secrets) if "cursor" in enabled else "",

@@ -28,7 +28,7 @@ node_modules/
 /temp/
 /site/
 /Constraint/
-/AIWorkFlow/
+/.svn/
 /output/
 /dist/
 .ruff_cache/

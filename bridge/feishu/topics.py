@@ -142,7 +142,7 @@ def conversation_id(
     message: Any,
     thread_to_conv: dict[str, str] | None = None,
     *,
-    reply_mode: str = "group",
+    reply_mode: str = "topic",
 ) -> str:
     """话题里的消息一个话题一条对话。话题外：单聊和群里直接回复的群各走一条固定对话，群的话题回复里每条新消息自己一条。"""
     topic = topic_conv(message, thread_to_conv)
@@ -150,7 +150,7 @@ def conversation_id(
         return topic
     chat_id = str(getattr(message, "chat_id", "") or "")
     message_id = str(getattr(message, "message_id", "") or "")
-    if str(getattr(message, "chat_type", "") or "") == "p2p" or (reply_mode or "group").strip() == "group":
+    if str(getattr(message, "chat_type", "") or "") == "p2p" or (reply_mode or "topic").strip() == "group":
         return chat_id or message_id
     return message_id or chat_id
 

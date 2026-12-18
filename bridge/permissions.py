@@ -74,6 +74,12 @@ CAPABILITIES: tuple[tuple[str, str, str, str], ...] = (
         "桥内工具按本轮权限检查。第三方工具应另行审查",
     ),
     (
+        "svn_commit",
+        "上传 SVN",
+        "仅在本机配置 allow_svn_commit 且本轮有工作区编辑权限时允许提交。每次提交仍需用户明确授权。",
+        "提示词和桥进程 PATH 中的 SVN 命令检查，不能替代服务端权限",
+    ),
+    (
         "edit_other_files",
         "编辑工作区文件",
         "修改当前授权工作区内的文件。",
@@ -108,7 +114,7 @@ DEPUTY_ROLE = "二级管理员"
 DEFAULT_ROLE = "成员"
 DEFAULT_ROLES: dict[str, list[str]] = {
     ADMIN_ROLE: list(ALL_CAPS),
-    DEPUTY_ROLE: [cap for cap in ALL_CAPS if cap != "echo"],
+    DEPUTY_ROLE: [cap for cap in ALL_CAPS if cap not in {"echo", "svn_commit"}],
     "开发": [
         "use",
         "new_chat",

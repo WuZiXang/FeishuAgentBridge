@@ -115,6 +115,9 @@ class BridgeApp(PagesMixin, TrayMixin):
             ),
             enabled=self.config.enabled_backends,
         )
+        from bridge.system import svn_guard
+
+        self._log(svn_guard.install())
         self.perms = Permissions(self.config.owner_open_ids)
         self.bot = FeishuBot(
             self.config,
@@ -462,7 +465,7 @@ class BridgeApp(PagesMixin, TrayMixin):
                     backend_shown,
                     model_shown,
                     shown,
-                    "—" if is_p2p else reply_mode_label(reply_modes.get(group_id, "group")),
+                    "—" if is_p2p else reply_mode_label(reply_modes.get(group_id, "topic")),
                     counts.get(group_id, 0),
                 ),
             )

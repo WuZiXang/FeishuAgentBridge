@@ -68,7 +68,7 @@ def outbound_uses_thread(
         return bool(force_topic or in_known_topic)
     if force_topic or in_known_topic:
         return True
-    return (reply_mode or "group").strip() != "group"
+    return (reply_mode or "topic").strip() != "group"
 
 
 def _truncate(text: str, limit: int = MAX_REPLY_CHARS) -> str:

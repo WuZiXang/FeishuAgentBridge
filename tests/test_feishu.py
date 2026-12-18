@@ -10,6 +10,8 @@ from bridge.config import AppConfig
 from bridge.feishu import mentions, turn
 from bridge.feishu.bot import FeishuBot
 from bridge.feishu.gate import TurnGate
+from bridge.feishu.sender import outbound_uses_thread
+from bridge.feishu.topics import conversation_id
 from bridge.permissions import Permissions
 from bridge.store import SessionStore
 
@@ -84,6 +86,65 @@ class FeishuAccessTests(unittest.TestCase):
         data = event(kind="group", chat="oc_group", mention="ou_bot")
         self.bot._on_message(data)
         self.bot._executor.submit.assert_called_once_with(self.bot._ingest, data)
+
+    def test_group_topic_default_and_explicit_overrides_survive_reload(self):
+        self.assertEqual("topic", self.store.get_group_reply_mode("oc_new"))
+        self.store.remember_group_names({"oc_new": "Example"})
+        self.store.set_group_default("oc_new", str(self.config.workspace))
+        self.store.set_group_reply_mode("oc_direct_group", "group")
+        self.store.load()
+        self.assertEqual("topic", self.store.get_group_reply_mode("oc_new"))
+        self.assertEqual({"oc_direct_group": "group"}, self.store.list_group_reply_modes())
+        self.assertEqual(str(self.config.workspace), self.store.get_group_default("oc_new"))
+        self.store.set_group_reply_mode("oc_direct_group", "topic")
+        self.store.load()
+        self.assertEqual("topic", self.store.get_group_reply_mode("oc_direct_group"))
+        self.assertEqual({}, self.store.list_group_reply_modes())
+
+    def test_old_implicit_group_default_uses_topics_but_explicit_setting_survives(self):
+        for name, explicit in [("oc_implicit", False), ("oc_explicit", True)]:
+            prefs = {"chat_id": name, "reply_mode": "group", "reply_mode_explicit": explicit}
+            (self.root / "state" / "groups" / f"{name}.json").write_text(json.dumps(prefs), encoding="utf-8")
+        self.store.load()
+        self.assertEqual("topic", self.store.get_group_reply_mode("oc_implicit"))
+        self.assertEqual("group", self.store.get_group_reply_mode("oc_explicit"))
+
+    def test_group_and_direct_messages_use_independent_topics(self):
+        root = event(chat="oc_group", kind="group", mid="om_root").event.message
+        reply = event(chat="oc_group", kind="group", mid="om_next",
+                      root_id="om_root", thread_id="omt_thread").event.message
+        self.assertEqual("om_root", conversation_id(root))
+        self.assertEqual("om_root", conversation_id(reply, reply_mode="group"))
+        self.assertEqual("oc_group", conversation_id(root, reply_mode="group"))
+        self.assertEqual("oc_direct", conversation_id(event().event.message))
+        self.assertTrue(outbound_uses_thread(chat_type="group", reply_mode=""))
+        self.assertTrue(outbound_uses_thread(chat_type="group", reply_mode="group", in_known_topic=True))
+        self.assertFalse(outbound_uses_thread(chat_type="group", reply_mode="group"))
+        self.assertFalse(outbound_uses_thread(chat_type="p2p", reply_mode="topic"))
+
+    def test_only_authorized_side_comments_join_the_matching_topic(self):
+        self.config.allowed_chat_ids = ["oc_group"]
+        self.bot._on_message(event(kind="group", chat="oc_group", mid="om_root", mention="ou_bot"))
+        topic = dict(kind="group", chat="oc_group", root_id="om_root", thread_id="omt_thread")
+        self.bot._on_message(event("ou_other", mid="om_private", text="hidden", **topic))
+        self.bot._on_message(event(mid="om_hint", text="visible", **topic))
+        self.bot._executor.submit.assert_called_once()
+        self.assertEqual("", self.bot._take_topic_aside("oc_group"))
+        self.assertEqual("", self.bot._take_topic_aside("om_other"))
+        aside = self.bot._take_topic_aside("om_root")
+        self.assertIn("visible", aside)
+        self.assertNotIn("hidden", aside)
+        self.bot._on_message(event(mid="om_reply", mention="ou_bot", **topic))
+        self.assertEqual("om_root", self.bot._executor.submit.call_args.args[1]._conv_id)
+        self.assertEqual(2, self.bot._executor.submit.call_count)
+
+    def test_bot_cannot_use_owner_identity_even_in_allowed_group(self):
+        self.config.allowed_chat_ids = ["oc_group"]
+        for kind in ("app", "bot"):
+            self.bot._on_message(event("ou_owner", kind="group", chat="oc_group",
+                                       mid="om_" + kind, mention="ou_bot", sender_type=kind))
+        self.bot._executor.submit.assert_not_called()
+        self.assertEqual({}, self.bot._processed_messages)
 
     def test_denied_groups_and_topics_are_not_polled(self):
         self.bot._lark_client = object()

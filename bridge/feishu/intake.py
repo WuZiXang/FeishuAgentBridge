@@ -205,7 +205,7 @@ def should_accept_group_message(
     known_convs: set[str] | None = None,
     known_threads: set[str] | None = None,
     topic_roots: set[str] | None = None,
-    reply_mode: str = "group",
+    reply_mode: str = "topic",
 ) -> bool:
     """单聊都收。已知话题里的消息没 @ 也收下，只记下来不回复。话题外只收 @ 机器人的。
 
@@ -216,7 +216,7 @@ def should_accept_group_message(
         return True
     if chat_type != "group":
         return False
-    roots = topic_roots if (reply_mode or "group").strip() == "group" else known_convs
+    roots = topic_roots if (reply_mode or "topic").strip() == "group" else known_convs
     if message_in_known_topic(message, known_threads=known_threads, topic_roots=roots):
         return True
     return mentions_bot(message, bot_open_id)
@@ -417,7 +417,7 @@ class IntakeMixin:
         reply_mode = self._message_reply_mode(message)
         known_roots = (
             set(self._topic_roots)
-            if (reply_mode or "group").strip() == "group"
+            if (reply_mode or "topic").strip() == "group"
             else set(self._active_convs)
         )
         if not is_post:

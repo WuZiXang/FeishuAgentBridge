@@ -59,6 +59,7 @@ from bridge.paths import (
     ANTIGRAVITY_STATE_DIR,
     API_KEY_FILE,
     BRIDGE_STATE_DIR,
+    CATALOG_PATH,
     CONFIG_PATH,
     DATA_DIR,
     ROOT,
@@ -605,6 +606,11 @@ def _decide_permission(
             if resolved is None or _is_sensitive_filename(resolved.name):
                 return False, "读取目标无法核验或包含敏感数据"
             if inbox and not is_recursive and resolved.is_relative_to(inbox):
+                continue
+            # 仅读桥规则下的 Markdown 正文，不允许列目录、递归查找或写入桥目录。
+            if (name == "view_file" and not is_recursive and resolved.suffix.lower() == ".md"
+                    and resolved.is_relative_to(CATALOG_PATH.parent) and resolved.is_file()
+                    and not _is_bridge_secret_path(resolved)):
                 continue
             if not resolved.is_relative_to(workspace.resolve()) and not (outbox and resolved.is_relative_to(outbox)):
                 return False, "读取目标超出本轮工作区范围"
