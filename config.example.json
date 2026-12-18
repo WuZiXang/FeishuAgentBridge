@@ -1,0 +1,28 @@
+{
+  "workspace": "examples/personal",
+  "extra_workspaces": {},
+  "bot_name": "Feishu Agent Bridge",
+  "owner_open_ids": [],
+  "allowed_chat_ids": [],
+  "default_backend": "codex",
+  "enabled_backends": [
+    "codex"
+  ],
+  "workspace_mcp": false,
+  "codex_bin": "",
+  "codex_model": "",
+  "codex_effort": "",
+  "codex_fast": false,
+  "model_id": "",
+  "model_params": {},
+  "cursor_fast": "",
+  "antigravity_bin": "",
+  "antigravity_model": "",
+  "antigravity_effort": "",
+  "antigravity_proxy": "",
+  "antigravity_no_proxy": "",
+  "bridge_timeout_sec": 90,
+  "new_chat_command": "/newchat",
+  "local_api_host": "127.0.0.1",
+  "local_api_port": 8765
+}

@@ -1,0 +1,11 @@
+{
+  "id": "form-stack",
+  "hint": "填完后点最下方「提交」。",
+  "choice_hint": "在卡片上选择。聊天里的文字不会交这张表。",
+  "intro_label": "已经确定，不用改",
+  "later": false,
+  "text_only": false,
+  "choice_preview": true,
+  "empty_placeholder": "请输入",
+  "submit": "提交"
+}

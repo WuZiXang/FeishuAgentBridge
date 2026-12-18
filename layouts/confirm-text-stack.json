@@ -1,0 +1,10 @@
+{
+  "id": "confirm-text-stack",
+  "hint": "下面每一格都要核对，框里是预填。改完点最下方「提交」。\n清空某一格表示这项不填。暂时不提交就点表单下面的「我再想想」。",
+  "intro_label": "已经确定，不用改",
+  "later": true,
+  "text_only": true,
+  "choice_preview": false,
+  "empty_placeholder": "没有就留空",
+  "submit": "提交"
+}
